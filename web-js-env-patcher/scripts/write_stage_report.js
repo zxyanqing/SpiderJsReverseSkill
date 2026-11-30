@@ -41,23 +41,79 @@ function usage() {
   node scripts/write_stage_report.js --case-dir case --stage 实验记录 --data experiment.json --json
   node scripts/write_stage_report.js --case-dir case --stage 验证记录 --input draft.md --append
 
---data 接收当前实验字段；旧阶段别名和 --template 保留以兼容调用。`;
+--data（覆盖或 --append）经结构化脱敏后写入公开报告。
+--input／stdin 按原样写入，不自动脱敏（见 records-and-delivery.md）。
+旧阶段别名和 --template 保留以兼容调用。`;
 }
 
-function safe(value) {
-  if (value === undefined || value === null || value === '') return '未记录';
-  if (typeof value === 'object') {
-    const redacted = JSON.stringify(value, (key, item) =>
-      /^(authorization|cookie|password|token|secret)$/i.test(key) ? '[redacted]' : item);
-    return redacted || '未记录';
+/** Credential-ish field names / variants (not arbitrary long strings / sign). */
+function isSensitiveKey(key) {
+  if (key == null || key === '') return false;
+  const k = String(key);
+  if (
+    /^(authorization|cookie|set-cookie|password|passwd|secret|token|access[_-]?token|refresh[_-]?token|id[_-]?token|api[_-]?key|client[_-]?secret|private[_-]?key|auth)$/i.test(
+      k
+    )
+  ) {
+    return true;
   }
-  return String(value).replace(/(authorization|cookie|password|token|secret)\s*[:=]\s*[^\s;]+/ig, '$1: [redacted]');
+  return /(^|[A-Z_.-])(access[_-]?token|refresh[_-]?token|id[_-]?token|api[_-]?key|client[_-]?secret|password|passwd|secret|token|authorization|cookie)$/i.test(
+    k
+  );
+}
+
+function redactString(text) {
+  let out = String(text);
+  // Query credentials first so header-style `token=` does not rewrite `?token=`.
+  out = out.replace(
+    /([?&#])((?:access[_-]?token|refresh[_-]?token|id[_-]?token|token|secret|password|passwd|api[_-]?key|auth|code)=)([^&#\s]*)/gi,
+    '$1$2[redacted]'
+  );
+  out = out.replace(/\bBearer\s+[^\s;,&]+/gi, 'Bearer [redacted]');
+  out = out.replace(
+    /(^|[^?&#])\b(authorization|cookie|password|passwd|secret|token|access[_-]?token|refresh[_-]?token)\s*[:=]\s*[^\s;,&]+/gi,
+    (_, pre, name) => `${pre}${name}: [redacted]`
+  );
+  return out;
+}
+
+/** Whole-value redaction for sensitive keys (Q1/R1: never dump object/array leaves). */
+function redactSensitiveContainer(value) {
+  if (Array.isArray(value)) return '[redacted:array]';
+  if (value !== null && typeof value === 'object') return '[redacted:object]';
+  return '[redacted]';
+}
+
+/**
+ * Public-report redaction: uses key + value (nested / arrays / URL query / variants).
+ * Does not claim to recognize arbitrary secrets; does not touch private consumer channels.
+ */
+function safe(value, key = '') {
+  if (value === undefined || value === null || value === '') return '未记录';
+  if (isSensitiveKey(key)) {
+    if (value !== null && typeof value === 'object') return redactSensitiveContainer(value);
+    return '[redacted]';
+  }
+  if (value !== null && typeof value === 'object') return safeDeep(value);
+  return redactString(String(value));
+}
+
+function safeDeep(value) {
+  const redacted = JSON.stringify(value, (k, item) => {
+    if (k !== '' && isSensitiveKey(k)) {
+      if (item !== null && typeof item === 'object') return redactSensitiveContainer(item);
+      return '[redacted]';
+    }
+    if (typeof item === 'string') return redactString(item);
+    return item;
+  });
+  return redacted || '未记录';
 }
 
 function renderData(stage, data) {
   if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('--data 需要 JSON 对象');
   const pick = (...keys) => {
-    for (const key of keys) if (data[key] !== undefined) return safe(data[key]);
+    for (const key of keys) if (data[key] !== undefined) return safe(data[key], key);
     return '未记录';
   };
   const lines = [
@@ -95,7 +151,14 @@ function renderData(stage, data) {
     'diagnosticProgress', 'unresolved', 'nextReason',
   ]);
   const extra = Object.entries(data).filter(([key]) => !consumed.has(key));
-  if (extra.length) lines.push('## 其他输入记录', '', ...extra.map(([key, value]) => `- ${key}：${safe(value)}`), '');
+  if (extra.length) {
+    lines.push(
+      '## 其他输入记录',
+      '',
+      ...extra.map(([key, value]) => `- ${key}：${safe(value, key)}`),
+      ''
+    );
+  }
   return lines.join('\n');
 }
 
@@ -134,4 +197,4 @@ if (require.main === module) {
   }
 }
 
-module.exports = { writeReport, renderData, parseArgs };
+module.exports = { writeReport, renderData, parseArgs, safe, isSensitiveKey, redactString };

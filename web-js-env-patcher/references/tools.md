@@ -79,7 +79,10 @@
 | 脚本 | 用途 | 何时用 | 相关文档 |
 | --- | --- | --- | --- |
 | `check_environment_closure.js` | 按 `--checks` 聚合多项环境诊断；默认诊断，`--strict` 验收已选项 | 组合回归或交卷前自检 | `validation.md`、`integration-self-check.md` |
-| `write_stage_report.js` | 把实验/验证字段整理成阶段报告；不决定任务是否结束 | 需要结构化实验记录时 | `records-and-delivery.md` |
+| `write_stage_report.js` | 把实验/验证字段整理成阶段报告；`--data`（含 append）结构化脱敏；`--input`／stdin 原样不自动脱敏；不决定任务是否结束 | 需要结构化实验记录时 | `records-and-delivery.md` |
+| `check_known_sensitive_markers.js` | 扫描公开报告中的**已知合成敏感标记**（可覆盖原样／追加后文件）；不宣称识别任意秘密 | 核对 TEST／植入标记是否泄露到公开报告 | `records-and-delivery.md` |
+| `check_acceptance_claim.js` | 核对验收声明↔消费记录结构一致性；接受须 `accepted===true`＋非空 `evidenceRef`；不凭 HTTP／非空／自由文本判接受；公式不可解析→未知；L3 须 `l3Evidence`＋反馈内容关联（消费自带非空 sessionId＝反馈；禁表补齐；空 {}／共 ref 不足）；维度与明确接受矛盾→fail；不改 L1／L2／L3 定义 | 交付前核对接纳声明是否有明确反馈引用 | `records-and-delivery.md`、`validation.md` |
+| `check_evidence_links.js` | 可选 `evidence-links` sidecar：已核实 direct＝B1＋B2＋B3＋两端同实验＋路径边界；声称≠已核实；跨实验／别名冲突→fail；候选＝时间／同值；禁止第二身份真源 | 核对跨记录引用与关联强度 | `records-and-delivery.md` |
 | `check_stage_reports.js` | 查看或要求指定阶段报告存在 | 核对记录是否齐全 | `records-and-delivery.md` |
 | `check_change_memory.js` | 记录关键变更的证据与可恢复判断 | 大改前留痕或要求变更说明时 | `records-and-delivery.md` |
 | `check_final_artifact.js` | 检查入口与样本复用；`--file`/源码清单纳入扫描；零覆盖不得 passed | 交付前核对入口与产物边界 | `records-and-delivery.md`、`validation.md` |

@@ -21,7 +21,17 @@
 
 报告用于恢复当前思路，数量和语言由项目决定。一次记录包含主要假设、证据与来源、改变项/保持项、原始目标路径结果、网站反馈或未验收原因、判断更新和下一步。历史记录与当前状态分开，避免旧建议被当成当前命令。
 
-`scripts/write_stage_report.js --case-dir case --stage 实验记录 --data experiment.json` 生成简短 Markdown；`--input` 可写入已有草稿，`--append` 追加。`scripts/check_stage_reports.js` 默认诊断，显式 `--require-stage` 或 `--require-dynamic-fields --strict` 才验收选定报告。
+`scripts/write_stage_report.js --case-dir case --stage 实验记录 --data experiment.json` 生成简短 Markdown。公开报告入口按来源区分：
+
+| 路径 | 脱敏 |
+| --- | --- |
+| `--data`（**覆盖写入或 `--append` 追加**） | **必须**经结构化脱敏（键名＋值；嵌套／变体／Cookie／Bearer／URL 查询凭证）后再写入 |
+| `--input`、stdin | **原样**写入 Markdown 语义；**不**自动脱敏——不得把它宣传成自动脱敏路径 |
+| `--append` | 只是写入方式；与 `--data` 合用仍走脱敏，与 `--input`／stdin 合用仍原样 |
+
+只保证生成器处理过的 `--data` 输出；不宣称第三方日志、HAR、原始 Trace 已全部自动脱敏。可用 `scripts/check_known_sensitive_markers.js --file report.md` 检查公开报告中的**已知合成敏感标记**（覆盖原样输入产物及追加后结果）；只验证已知标记，**不**识别任意秘密。`scripts/check_stage_reports.js` 默认诊断，显式 `--require-stage` 或 `--require-dynamic-fields --strict` 才验收选定报告。完整原值仍经既有私有消费通道传递，公开报告脱敏不得改写交给目标消费方的 Cookie／签名／请求体字节。
+
+验收**声明**与消费记录的结构一致性用独立脚本 `scripts/check_acceptance_claim.js --claim acceptance-claim.json`（字段表与自定义公式白名单见该脚本导出的 `CLAIM_FIELD_TABLE`／`CUSTOM_FORMULA_KINDS`）。接受只认明确的 `feedback.accepted===true` **且**非空 `evidenceRef`；缺证据引用不得计入接受；HTTP 状态／非空字段／自由文本不得自动判接受；无法判定→未知／证据不足；**不**证明材料真实；**不**改写 `validation.md` 的 L1／L2／L3 定义。声明 **L3** 时还须结构化 `l3Evidence`（`sustained-window` 正时长窗口，或 `resource-drift-retest` 可区分漂移前后资源身份），引用须关联到声明内会话／消费，并在 `--case-dir` 下可核；反馈文件须为可解析对象且 `accepted===true`，`consumptionId`／`sessionId` 与对应消费一对一匹配；**消费记录须自带非空 `sessionId`**（与反馈精确相等；禁止用 `sessions[]` 表补齐；空 `{}`／缺字段／共 ref 无法覆盖 → 不足）；仅 L2 计数或描述文字不得过关。`dimensions.consumerAccepted` 与明确接受记录互相矛盾（含 L1）→ `fail`，不得用证据不足出口。`check_stage_reports.js` 职责不变，可按需并列调用。
 
 报告里用“事实、推断、未知、局部验证、网站接受/拒绝”明确结论层级。不因缺少 Trace、addon 或网络章节而自动判整项目失败。
 
@@ -54,6 +64,8 @@
 3. runtime／fixture／配置变化写入对应 `identity.*` 字段；旧不兼容样本不得标 `reusable: true` 后静默复用。
 4. 字段可缺省以兼容旧 case；没有下载资源时可无清单或 `resources: []`（检查器保持既有 not-applicable／警告语义）。
 5. `init_env_case.js` 会生成带空 `identity` 的清单模板；阶段报告／交付总结引用本清单与变更记忆即可，勿复制第二套档案。
+
+可选跨记录关联 sidecar：`notes/evidence-links.json`（`evidence-links/v1`）。**仅存事件→既有记录的引用**（`recordRef`／`identityRefPaths`／可选 `bindingRef`）；事件 ID 在本文件／同一 `experimentId` 内唯一；禁止在 sidecar 内另建资源哈希、runtime、fixture、patch、lifecycle 身份真源。校验：`scripts/check_evidence_links.js --file notes/evidence-links.json --case-dir case`。「**已核实 direct**」≠声称 direct／仅结构一致／路径可读：须 B1 桥接证据＋B2 观察壳＋B3 通道内容＋**F 与 E 两端**同实验（别名或完整 `path#fragment` 绑定）＋ case 内路径边界（`path.relative`；允许 `..cache` 名、拒绝 `../` 越界）。无 `--case-dir`→unknown；明确跨实验／别名冲突→`fail`；缺证据／不可核→`unknown`。候选＝时间接近／同值；跨 Frame 直接须双方 `frameId`。截断／旧 navigation／缺反馈 → unknown；**不得**输出「完整链路已通过」类口号（仅 `ok`／`verdict`；多链接：`direct`＋`unknown`→整体 unknown，任一 fail→整体 fail）。
 
 ```bash
 node scripts/check_dynamic_resources.js --case-dir case --markdown
