@@ -377,6 +377,46 @@ test('T22 browser-evidence.md has manual probe steps', () => {
   );
 });
 
+// TEST-G06-*: structure-only locks for G06 anti-example norm sentences.
+// These prove text presence only — not Agent decision coverage (see skill_improve/04).
+// Assert full key clauses (condition + 不得…) inside the dedicated section — not loose whole-file keywords.
+function browserEvidenceAntiExampleSection() {
+  const text = read('references/browser-evidence.md');
+  const m = text.match(/## 自动化取证可信度反例\r?\n([\s\S]*?)(?=\r?\n## )/);
+  assert.ok(m, 'browser-evidence.md must contain section 自动化取证可信度反例');
+  return m[1];
+}
+
+test('TEST-G06-E1: shared injection chain is not independent control', () => {
+  const body = browserEvidenceAntiExampleSection();
+  const clause =
+    '两种采集工具（或两次采集）若依赖同一注入／Hook 链路，不得当作独立对照或独立证据。';
+  assert.ok(
+    body.includes(clause),
+    'anti-example §1 must keep full clause with 不得当作独立对照或独立证据'
+  );
+});
+
+test('TEST-G06-E2: consistent readings under same intervention do not prove authenticity', () => {
+  const body = browserEvidenceAntiExampleSection();
+  const clause =
+    '重复测量结果一致，但两次采集受相同干预因子时，不得据此证明读数真实，也不得自动排除共同污染。';
+  assert.ok(
+    body.includes(clause),
+    'anti-example §2 must keep full clause with 不得据此证明读数真实 / 共同污染'
+  );
+});
+
+test('TEST-G06-E4: natural scene vs automation interference must not unique-blame automation', () => {
+  const body = browserEvidenceAntiExampleSection();
+  const clause =
+    '自动化读数与目标日常场景不一致时，须分离版本、Profile、设备、时点等自然变量与采集干扰；不得一发现差异就唯一断言「自动化值错误」。';
+  assert.ok(
+    body.includes(clause),
+    'anti-example §3 must keep full clause with 不得…唯一断言「自动化值错误」'
+  );
+});
+
 test('T23 env-discovery.md has keep-missing or over-exposure', () => {
   const text = read('references/env-discovery.md');
   assert.ok(

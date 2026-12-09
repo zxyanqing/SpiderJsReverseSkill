@@ -10,6 +10,20 @@
 
 `check_fingerprint_fixture.js` 用于所选 fixture 的完整性诊断，不代替网站接受。采样 Hook、运行代码与交付代码的职责按任务需求分离。
 
+### 浏览器采样探针选用（短索引）
+
+按当前疑问选工具；**不**把六类绑成默认套件；无浏览器时继续本地工作。
+
+| 疑问方向 | 可用探针（M 内） | 限制 |
+| --- | --- | --- |
+| navigator／语言／平台等 environment 字段 | `scripts/generate_manual_probe.js` | 默认字段有限；不等于完整 environment 快照，也不证明跨层 HTTP／TLS 一致 |
+| Canvas／WebGL／WebGPU／Audio 读数 | `scripts/generate_fingerprint_hook.js --types …` | 记录被包装 API 上发生的调用，其中可以夹有 Hook 自己发起的读取，见下方 Audio 例子；不是 diagnostics 式预设绘图／离线音频图；样本不得写入默认环境 |
+| DOM 几何 | 同上，`--types dom-geometry`（`font`／`fonts` 别名亦指向此） | **不是** FontFace／本地字体枚举；`local()` 字体加载类采样 **尚无对应片段** |
+| 网络接口形态（不发请求的 Request／Response 观察） | **尚无对应片段**（勿用规范「有网络章节」冒充） | 会话／transcript 类问题改走 `network-session.md` 既有工具，与 capture-network 式探针不同 |
+| FontFace／本地字体契约 | **尚无对应片段** | 失败不唯一等于未安装；本轮不新建专用字体探针 |
+
+**Audio 主动读取：** 为采集渲染结果，`startRendering` 的包装会自己调用 `buffer.getChannelData(0)`（`scripts/generate_fingerprint_hook.js` 的 audio 片段）。目标代码只调用一次 `startRendering()`、从未调用 `getChannelData()` 时，日志里仍会有一条 `getChannelData()`，且它和 `startRendering` 记录的 `source` 标记相同（`capturedBy` 均为「真实浏览器 Hook」）。判断目标是否直接调用某个 API 时，要核对调用来源；不能因为日志里出现该 API，就认为目标依赖它。
+
 浏览器采样、固定读数回放与当前本地实现计算分别标注。将本地结果放入浏览器验证时使用 `references/controlled-substitution.md`，匹配输入、状态及操作历史，并验证真实消费；混合路径接受不能证明设备读数唯一正确或完整模块达标。
 
 设备／配置读数与当前浏览器不一致不自动构成错误，相等也不证明整个模块正确。先确认各自声明的配置及关联值是否自洽，再观察适用的消费行为；其他配置下的历史成功不能替代当前输入、状态与反馈证据。

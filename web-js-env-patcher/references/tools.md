@@ -63,8 +63,8 @@
 | `install_ruyipage_runtime.js` | 规划或执行 ruyiPage 定制 Firefox runtime 安装 | 选用 ruyiPage 且 runtime 未就绪时 | `browser-evidence.md` |
 | `generate_hook_templates.js` | 生成可 install/uninstall 的定位 Hook（IIFE return 控制句柄；闭包 WeakSet 记已包装身份，不写 Proxy/函数自有标记；不挂 window）；缺失 API 保持缺失；默认摘要日志、无 debugger | 需要浏览器侧插桩模板时 | `hook-templates.md` |
 | `evidence_lifecycle.js` | 取证 Frame／世界／生命周期标注与清理边界辅助（合并／刷新复用／无观察解释／Realm 清理） | 标注浏览器证据或 Hook uninstall 后判断正式路径是否仍挂钩时 | `browser-evidence.md`、`hook-templates.md` |
-| `generate_manual_probe.js` | 生成只读浏览器探针脚本（控制台执行回传 JSON） | 自动化取证不可靠、需人工读数时 | `browser-evidence.md` |
-| `generate_fingerprint_hook.js` | 生成指纹终端 API 采样 Hook（仅取证，不进正式交付） | 采集 canvas/WebGL 等读数时 | `fingerprint.md`、`hook-templates.md` |
+| `generate_manual_probe.js` | 生成只读浏览器探针脚本（控制台执行回传 JSON；默认 navigator 类字段，可用 `--fields` 缩小） | 自动化取证不可靠、需人工读 **environment／navigator** 类读数时；**不是**整包六类画像套件 | `browser-evidence.md` |
+| `generate_fingerprint_hook.js` | 生成指纹终端 API 采样 Hook（仅取证，不进正式交付）。`--types` 可选：`canvas`／`webgl`／`webgpu`／`audio`／`dom-geometry`（别名 `dom`／`font`／`fonts` 当前都映射到 **DOM 几何** Hook，**不是** `FontFace`／`document.fonts`／本地字体表采样） | 目标已访问相应 Canvas／WebGL／Audio／几何读数、需记录浏览器侧调用结果时；按需缩 types，非每任务跑全套 | `fingerprint.md`、`hook-templates.md` |
 
 ## 7. native 与运行时
 

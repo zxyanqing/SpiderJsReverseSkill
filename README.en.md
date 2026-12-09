@@ -6,7 +6,7 @@
 For Cursor, Codex, and compatible hosts: run the site’s original JS that produces **Cookies, signatures, encrypted parameters, and dynamic tokens** under a **local Node environment patch**, and validate against the real consumer. When needed, use **AST deobfuscation** to make obfuscated samples inspectable.
 
 Maintainer: [John zxy](https://github.com/zxyanqing)  
-Current version: **v1.7.0**
+Current version: **v1.7.1**
 
 ---
 
@@ -114,6 +114,15 @@ Tool green ≠ site acceptance. Tasks still need the original script and consume
 ---
 
 ## Version history
+
+### v1.7.1 — 2026-12-09: browser evidence and probe-use boundaries
+
+This release clarifies browser evidence assessment and on-demand probe use in `web-js-env-patcher`:
+
+- **Browser evidence**: documents that tools sharing the same injection path are not independent evidence, consistent readings under shared intervention do not establish authenticity, and natural environment differences should be distinguished from automation interference.
+- **Probe selection**: clarifies the use and limits of navigator, Canvas, WebGL, WebGPU, Audio, and DOM-geometry probes. Network-interface-shape and FontFace / local-font probes are still unavailable and are not new capabilities in this release.
+- **Audio evidence attribution**: explains that the fingerprint Hook calls `getChannelData()` itself to collect offline-rendering output. Its appearance in the log does not necessarily mean the target script called or depends on it.
+- **Regression**: **237/237** tool tests passed.
 
 ### v1.7.0 — 2026-11-30: acceptance evidence & public-report redaction hardening
 
